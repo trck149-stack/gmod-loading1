@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Загрузка</title>
+<style>
+:root{--bar-y:84%;--bar-w:62%;--slide:8000}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:"Segoe UI",Arial,sans-serif;color:#eee}
+.slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 2s ease;filter:brightness(.55)}
+.slide.on{opacity:1}
+.slide.zoom{animation:kb 11s ease-out forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.09)}}
+.shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 55%,rgba(0,0,0,.65) 100%)}
+.title{position:absolute;left:0;right:0;top:30%;text-align:center;text-shadow:0 2px 12px #000}
+.title h1{font-size:6vw;letter-spacing:.06em;font-weight:800;white-space:nowrap}
+.title h1 span{display:inline-block;text-align:center}
+.title p{margin-top:1vw;font-size:2.9vw;letter-spacing:.3em;padding-left:.3em;color:#ecc454;font-weight:800;white-space:nowrap}
+.title p span{display:inline-block;text-align:center}
+.load{position:absolute;left:50%;top:var(--bar-y);width:var(--bar-w);transform:translateX(-50%)}
+.row{display:flex;justify-content:space-between;font-size:.95vw;color:#ddd;margin-bottom:.7vw;text-shadow:0 1px 4px #000}
+.row #file{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80%}
+.track{height:3px;background:rgba(255,255,255,.22)}
+.fill{height:100%;width:0;background:#fff;transition:width .25s linear}
+</style></head><body>
+<div id="bg"></div><div class="shade"></div>
+<div class="title"><h1 id="zs">ZOMBIE SURVIVAL</h1><p id="rz">RANDOMIZER</p></div>
+<div class="load"><div class="row"><span id="file">Подключение к серверу…</span><span id="cnt"></span></div><div class="track"><div class="fill" id="fill"></div></div></div>
+<script>
+// слайдшоу: плавная смена кадров + медленное приближение
+var IMGS=["img/1.jpg","img/2.jpg","img/3.jpg","img/4.jpg","img/5.jpg","img/6.jpg"],SLIDE=+((location.search.match(/slide=(\d+)/)||[])[1])||8000;
+var bg=document.getElementById("bg"),cur=-1,layers=[];
+IMGS.forEach(function(s){var d=document.createElement("div");d.className="slide";d.style.backgroundImage="url("+s+")";bg.appendChild(d);layers.push(d);});
+function show(i){
+  var n=layers[i],o=layers[cur];
+  n.classList.remove("zoom");void n.offsetWidth;n.classList.add("zoom","on");
+  if(o)setTimeout(function(){o.classList.remove("on")},0);
+  cur=i;
+}
+var st=location.search.match(/start=(\d+)/);show(st?+st[1]:Math.floor(Math.random()*IMGS.length));
+setInterval(function(){show((cur+1)%IMGS.length)},SLIDE);
+// надпись RANDOMIZER: буквы то и дело меняются на случайные, слово остаётся читаемым
+function Glitch(id,word,offset){
+  var el=document.getElementById(id),pool="ABCDEFGHKMNPRSTXZ#%&$?01<>/",sp=[];
+  el.textContent="";
+  for(var i=0;i<word.length;i++){var s=document.createElement("span");s.textContent=word[i];if(word[i]===" ")s.style.width=".35em";el.appendChild(s);sp.push(s);}
+  requestAnimationFrame(function(){sp.forEach(function(s,i){if(word[i]!==" ")s.style.width=s.getBoundingClientRect().width+"px";});});
+  var burstUntil=0,nextBurst=performance.now()+2000+offset,hold=[];
+  setInterval(function(){
+    var now=performance.now();
+    if(now>nextBurst){burstUntil=now+900;nextBurst=now+3500+Math.random()*2500;}
+    var burst=now<burstUntil,left=burst?(burstUntil-now)/900:0;
+    sp.forEach(function(s,i){
+      if(word[i]===" ")return;
+      var p=burst?0.75*left+0.1:0.07;
+      if(hold[i]>now)return;
+      if(Math.random()<p){s.textContent=pool[Math.floor(Math.random()*pool.length)];hold[i]=now+60;s.style.opacity=.85;}
+      else{s.textContent=word[i];s.style.opacity=1;}
+    });
+  },70);
+}
+Glitch("rz","RANDOMIZER",0);
+Glitch("zs","ZOMBIE SURVIVAL",1200);
+// загрузка: вызовы из Garry's Mod
+var total=0,needed=0;
+function upd(){
+  if(total>0){var p=Math.max(0,Math.min(1,(total-needed)/total));
+    document.getElementById("fill").style.width=(p*100)+"%";
+    document.getElementById("cnt").textContent=(total-needed)+" / "+total;}
+}
+function GameDetails(a,b,c,d,e,f){}
+function SetFilesTotal(n){total=+n||0;upd();}
+function SetFilesNeeded(n){needed=+n||0;upd();}
+function DownloadingFile(f){document.getElementById("file").textContent="Загружается: "+String(f).split("/").pop();}
+function SetStatusChanged(s){if(String(s).indexOf("Workshop")<0||true)document.getElementById("file").textContent=s;}
+// демо без игры: открыть loading.html?demo=1
+if(location.search.indexOf("demo")>=0){
+  var names=["materials/rl_bossvid/boss_01.vtf","sound/rl_crescent/cr_swing.wav","models/weapons/crescent/v_scythe.mdl","lua/autorun/client/zs_hp_classic.lua","materials/rl_bossvid/boss_14.vtf","sound/rl_crescent/cr_stab.wav","maps/zs_arena.bsp","models/zombie/fast_torso.mdl"];
+  SetFilesTotal(480);var n=480,k=0;
+  var t=setInterval(function(){n-=Math.floor(Math.random()*3)+1;if(n<=0){n=0;clearInterval(t)}SetFilesNeeded(n);DownloadingFile(names[k++%names.length]);},(+((location.search.match(/step=(\d+)/)||[])[1])||180));
+}
+</script></body></html>
